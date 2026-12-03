@@ -187,7 +187,7 @@ func (c *Client) WebUserInfo(ctx context.Context, cookie, vid string) (json.RawM
 // WebMemberCard 查询会员卡信息(网页版接口)。
 func (c *Client) WebMemberCard(ctx context.Context, cookie string) (json.RawMessage, error) {
 	q := url.Values{}
-	q.Set("pf", "ios")
+	q.Set("pf", "android")
 	return c.webGet(ctx, "/web/pay/memberCardSummary", q, cookie)
 }
 

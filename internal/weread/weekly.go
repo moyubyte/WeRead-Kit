@@ -11,8 +11,10 @@ import (
 	"time"
 )
 
-// weeklyPF 是奖励接口的平台标识,与服务端示例保持一致。
-const weeklyPF = "weread_wx-2001-iap-2001-iphone"
+// weeklyPF 是奖励/支付接口的平台标识,格式为 应用-区服-支付通道-渠道-平台。
+// 服务端按它决定奖励记进哪个钱包:微信读书的安卓书币与苹果书币是两个独立
+// 钱包,不互通。iphone 会落到苹果钱包(只能在 iOS 端使用),这里用安卓渠道。
+const weeklyPF = "weread_wx-2001-android-2001-android"
 
 // 奖励档位状态。
 const (

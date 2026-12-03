@@ -1,4 +1,4 @@
-// Package weread 实现微信读书移动端(墨水屏客户端)私有协议:
+// Package weread 实现微信读书移动端(安卓客户端)私有协议:
 // 终端扫码登录、refreshToken 换新。
 package weread
 
@@ -26,14 +26,23 @@ const (
 	wxScope  = "snsapi_userinfo,snsapi_timeline,snsapi_friend"
 	nonceStr = "weread"
 
-	deviceName = "BOOX"
-	deviceType = 3
-
-	// 微信读书 2.1.2 安卓客户端跑在 Onyx BOOX 墨水屏上的完整设备指纹。
-	// 服务端按 UA + 版本头组合识别客户端,改动任何一项都可能被风控,
-	// 因此与参考实现(weread-omni)保持逐字一致。
-	userAgent  = "WeRead/2.1.2 WRBrand/Onyx wr_eink Dalvik/2.1.0 (Linux; U; Android 11; BOOX Build/onyx)"
+	// 设备指纹:OPPO Find X8s(入网型号 PKT110)上的微信读书安卓客户端。
+	// 服务端按 UA + 版本头组合识别客户端,改动任何一项都可能被风控。
+	//
+	// appver 必须留在 2.1.2:本项目 sign() 用的是简化版 SHA-256 签名,与 2.1.2
+	// 这套版本头配套;10.x 客户端改用 libencrypt.so 的 SBox 置换签名,只升版本号
+	// 而不换签名算法会被服务端按新版本校验,导致登录/续期失败。
+	//
+	// deviceType 1=普通安卓手机,3=墨水屏。墨水屏会话受官方额外限制
+	// (如「读 7 天」档书币不下发,见 issue #102),故改用手机指纹。
+	deviceName = "OPPO Find X8s"
+	deviceType = 1
+	userAgent  = "WeRead/2.1.2 WRBrand/oppo Dalvik/2.1.0 (Linux; U; Android 15; PKT110 Build/AP3A.240905.015)"
 	appVersion = "2.1.2.10245900"
+	osVersion  = "15"
+	apiLevel   = "35"
+	// channelID 990 是普通安卓应用市场渠道,墨水屏客户端用的是 900。
+	channelID = "990"
 
 	maxResponseBytes = 16 << 20
 )
@@ -77,11 +86,11 @@ func NewClient() *Client {
 
 func versionHeaders() map[string]string {
 	return map[string]string{
-		"baseapi":    "30",
+		"baseapi":    apiLevel,
 		"appver":     appVersion,
 		"basever":    appVersion,
-		"osver":      "11",
-		"channelId":  "900",
+		"osver":      osVersion,
+		"channelId":  channelID,
 		"User-Agent": userAgent,
 	}
 }
@@ -184,25 +193,25 @@ func randIntn(n int) int {
 	return int(v.Int64())
 }
 
-func randomDigits(n int) string {
-	out := make([]byte, n)
-	for i := range out {
-		out[i] = byte('0' + randIntn(10))
-	}
-	return string(out)
+// NewDeviceID 生成安卓手机设备 ID:与手机客户端一致,取 16 字节随机数的
+// 32 位十六进制串。墨水屏客户端的 eink334691225 前缀只属于 e-ink 会话,
+// 与手机指纹同时使用会被服务端视为矛盾,故不再沿用。
+func NewDeviceID() string {
+	return randomHex(16)
 }
 
-// NewDeviceID 生成 e-ink 设备 ID:eink334691225 前缀 + 63 位随机数的 19 位十进制。
-func NewDeviceID() string {
-	v, err := rand.Int(rand.Reader, new(big.Int).Lsh(big.NewInt(1), 63))
-	if err != nil {
+// newInstallID 生成安装 ID,同样是 32 位十六进制串。
+func newInstallID() string {
+	return randomHex(16)
+}
+
+// randomHex 返回 n 字节密码学安全随机数的十六进制表示(2n 个字符)。
+func randomHex(n int) string {
+	buf := make([]byte, n)
+	if _, err := rand.Read(buf); err != nil {
 		panic("weread: crypto/rand unavailable: " + err.Error())
 	}
-	return fmt.Sprintf("eink334691225%019d", v.Int64())
-}
-
-func newInstallID() string {
-	return "eink31" + randomDigits(26)
+	return hex.EncodeToString(buf)
 }
 
 func unixMilli() int64 { return time.Now().UnixMilli() }
