@@ -1,8 +1,8 @@
 name: Update package hashes
 
+# 只保留手动触发:tag 推送时不再顺带跑 Nix 哈希更新与自动开 PR。
+# 该流程只维护 Nix 安装方式的哈希,与容器镜像构建无关。
 on:
-  push:
-    tags: ["v*"]
   workflow_dispatch:
     inputs:
       tag:
