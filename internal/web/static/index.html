@@ -42,11 +42,10 @@
         <span class="brand-text">微信读书</span>
       </a>
       <div class="brand-version-wrap">
-        <!-- 版本号由 /api/version 提供，避免发布时同时修改前端和 Go 代码。 -->
-        <button class="brand-version" id="app-version" type="button" title="正在读取版本" aria-expanded="false">v…</button>
-        <span id="version-status" class="version-status hidden" aria-live="polite"></span>
+        <!-- 版本号由 /api/version 提供，避免发布时同时修改前端和 Go 代码。
+             只显示当前版本：本项目只发布容器镜像，不检查线上更新。 -->
+        <span class="brand-version" id="app-version" title="当前版本">v…</span>
       </div>
-      <div id="version-popover" class="version-popover hidden" role="status"></div>
     </div>
     <nav class="nav">
       <a class="nav-item active" href="#accounts" data-view="accounts" aria-label="我的账号">

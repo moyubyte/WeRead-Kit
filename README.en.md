@@ -2,7 +2,7 @@
 
 [简体中文](README.md) | English
 
-[![CI](https://github.com/27Aaron/WeRead-Kit/actions/workflows/release.yml/badge.svg)](https://github.com/27Aaron/WeRead-Kit/actions/workflows/release.yml) [![Release](https://img.shields.io/github/v/release/27Aaron/WeRead-Kit)](https://github.com/27Aaron/WeRead-Kit/releases) [![Docker Image](https://img.shields.io/badge/docker-ghcr.io%2F27Aaron%2FWeRead--Kit-2496ED?logo=docker&logoColor=white)](https://github.com/27Aaron/WeRead-Kit/pkgs/container/weread-kit) [![Go Version](https://img.shields.io/github/go-mod/go-version/27Aaron/WeRead-Kit?logo=go)](https://go.dev/)
+[![CI](https://github.com/27Aaron/WeRead-Kit/actions/workflows/release.yml/badge.svg)](https://github.com/27Aaron/WeRead-Kit/actions/workflows/release.yml) [![Docker Image](https://img.shields.io/badge/docker-ghcr.io%2F27Aaron%2FWeRead--Kit-2496ED?logo=docker&logoColor=white)](https://github.com/27Aaron/WeRead-Kit/pkgs/container/weread-kit) [![Go Version](https://img.shields.io/github/go-mod/go-version/27Aaron/WeRead-Kit?logo=go)](https://go.dev/)
 
 A self-hosted web console for [WeChat Read (微信读书)](https://weread.qq.com/) accounts. It runs the daily reading challenge on a schedule, claims weekly reading rewards, and sends notifications when a run finishes or fails.
 
@@ -43,15 +43,6 @@ docker run -d --name weread-kit \
 The container listens on `0.0.0.0`, so anyone who can reach port 8080 can manage accounts and read credentials. If the port is open to your LAN or the internet, add `-e WEREAD_USERNAME=... -e WEREAD_PASSWORD=...` to require login. Without a password, the app prints a warning at startup.
 
 The repository also ships a `compose.yaml`: clone it and run `docker compose up -d`.
-
-### Prebuilt binaries
-
-Download a build from [Releases](https://github.com/27Aaron/WeRead-Kit/releases). Builds are published for Linux, macOS and Windows, on amd64 and arm64.
-
-```bash
-chmod +x weread-kit-<platform>
-./weread-kit-<platform>
-```
 
 ### Nix
 

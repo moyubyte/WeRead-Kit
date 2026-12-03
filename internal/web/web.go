@@ -48,7 +48,6 @@ type Server struct {
 	closing        bool
 	ctx            context.Context
 	cancel         context.CancelFunc
-	version        versionCache
 }
 
 func New(db *sql.DB) *Server {

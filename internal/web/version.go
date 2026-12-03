@@ -1,111 +1,13 @@
 package web
 
-import (
-	"context"
-	"encoding/json"
-	"io"
-	"net/http"
-	"strconv"
-	"strings"
-	"sync"
-	"time"
-)
+import "net/http"
 
+// Version 是编译进二进制的版本号,由 /api/version 下发给前端显示。
+//
+// 这里不查询线上是否有新版本:本项目只发布容器镜像,不发布 GitHub Release,
+// 远端版本检查只会拿到与本项目无关的版本号并提示下载不到的更新,因此关闭。
 const Version = "0.6.0"
 
-// 只比较稳定版本的数字段，避免将旧版本或不同标签格式误报为更新。
-func newerVersion(latest, current string) bool {
-	parse := func(v string) ([]int, bool) {
-		parts := strings.Split(strings.TrimPrefix(v, "v"), ".")
-		if len(parts) != 3 {
-			return nil, false
-		}
-		values := make([]int, 3)
-		for i, part := range parts {
-			n, err := strconv.Atoi(part)
-			if err != nil || n < 0 {
-				return nil, false
-			}
-			values[i] = n
-		}
-		return values, true
-	}
-	a, ok := parse(latest)
-	if !ok {
-		return false
-	}
-	b, ok := parse(current)
-	if !ok {
-		return false
-	}
-	for i := range a {
-		if a[i] != b[i] {
-			return a[i] > b[i]
-		}
-	}
-	return false
-}
-
-// 每次打开页面都会查询版本;GitHub 未验证接口每 IP 每小时仅 60 次,
-// 成功结果缓存 1 小时,失败结果缓存 5 分钟,避免多分页/频繁刷新被限流。
-const (
-	versionCacheTTL     = time.Hour
-	versionFailCacheTTL = 5 * time.Minute
-)
-
-type latestRelease struct {
-	TagName string `json:"tag_name"`
-	HTMLURL string `json:"html_url"`
-}
-
-type versionCache struct {
-	mu        sync.Mutex
-	release   *latestRelease
-	checkedAt time.Time
-}
-
 func (s *Server) handleVersion(w http.ResponseWriter, r *http.Request) {
-	out := map[string]any{"current_version": Version, "has_update": false, "check_failed": true}
-	if rel := s.latestRelease(r.Context()); rel != nil {
-		out["latest_version"] = rel.TagName
-		out["has_update"] = newerVersion(rel.TagName, Version)
-		out["html_url"] = rel.HTMLURL
-		out["check_failed"] = false
-	}
-	writeJSON(w, http.StatusOK, out)
-}
-
-func (s *Server) latestRelease(ctx context.Context) *latestRelease {
-	c := &s.version
-	c.mu.Lock()
-	defer c.mu.Unlock()
-	ttl := versionCacheTTL
-	if c.release == nil {
-		ttl = versionFailCacheTTL
-	}
-	if !c.checkedAt.IsZero() && time.Since(c.checkedAt) < ttl {
-		return c.release
-	}
-	// 结果供所有请求共用,不随单一浏览器请求取消而记成失败。
-	c.release, c.checkedAt = fetchLatestRelease(context.WithoutCancel(ctx)), time.Now()
-	return c.release
-}
-
-func fetchLatestRelease(ctx context.Context) *latestRelease {
-	ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
-	defer cancel()
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, "https://api.github.com/repos/27Aaron/WeRead-Kit/releases/latest", nil)
-	if err != nil {
-		return nil
-	}
-	resp, err := http.DefaultClient.Do(req)
-	if err != nil {
-		return nil
-	}
-	defer resp.Body.Close()
-	var rel latestRelease
-	if resp.StatusCode != http.StatusOK || json.NewDecoder(io.LimitReader(resp.Body, 2<<20)).Decode(&rel) != nil || rel.TagName == "" {
-		return nil
-	}
-	return &rel
+	writeJSON(w, http.StatusOK, map[string]any{"current_version": Version})
 }

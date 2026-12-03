@@ -851,82 +851,8 @@ main {
   font-weight: 500;
   color: var(--text-dim);
   letter-spacing: .04em;
-}
-
-.brand-version {
-  border: 0;
-  background: transparent;
-  cursor: pointer;
   text-align: left;
   padding: 0;
-}
-
-.brand-version.has-update {
-  color: var(--accent);
-}
-
-.brand-version.has-update::after {
-  content: "";
-  display: inline-block;
-  width: 7px;
-  height: 7px;
-  margin-left: 5px;
-  vertical-align: 2px;
-  border-radius: 50%;
-  background: var(--err);
-  animation: version-pulse 1.6s ease-in-out infinite;
-}
-
-@keyframes version-pulse {
-
-  0%,
-  100% {
-    box-shadow: 0 0 0 0 color-mix(in srgb, var(--err) 40%, transparent);
-  }
-
-  50% {
-    box-shadow: 0 0 0 5px color-mix(in srgb, var(--err) 0%, transparent);
-  }
-}
-
-.version-popover {
-  position: absolute;
-  z-index: 20;
-  left: 0;
-  top: 100%;
-  margin-top: 8px;
-  width: max-content;
-  min-width: 145px;
-  max-width: 160px;
-  padding: 12px 14px;
-  border: 0;
-  border-radius: var(--radius);
-  background: var(--glass);
-  box-shadow: var(--shadow-float);
-  backdrop-filter: blur(16px) saturate(1.6);
-  -webkit-backdrop-filter: blur(16px) saturate(1.6);
-  font-size: 12px;
-  line-height: 1.5;
-}
-
-.version-popover strong {
-  display: block;
-  color: var(--text);
-  margin-bottom: 4px;
-}
-
-.version-popover p {
-  margin: 0 0 8px;
-  color: var(--text-dim);
-  display: -webkit-box;
-  -webkit-line-clamp: 4;
-  line-clamp: 4;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-}
-
-.version-popover a {
-  color: var(--accent);
 }
 
 .account-row {
@@ -3113,9 +3039,8 @@ button {
   border-radius: 50%;
 }
 
-/* 对话框、菜单、版本弹窗、提示:同一层玻璃,只模糊底下的内容。卡片不参与。 */
+/* 对话框、菜单、提示:同一层玻璃,只模糊底下的内容。卡片不参与。 */
 .dd-menu,
-.version-popover,
 .dialog,
 .toast {
   background: var(--glass);
@@ -3131,7 +3056,6 @@ button {
 
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
   .dd-menu,
-  .version-popover,
   .dialog,
   .toast {
     background: var(--surface);
@@ -3295,42 +3219,6 @@ button {
   margin-bottom: 13px;
 }
 
-.brand-version.has-update::after {
-  display: none;
-}
-
-.version-status {
-  display: inline-block;
-  width: 8px;
-  height: 8px;
-  margin-left: 5px;
-  border-radius: 50%;
-  background: var(--err);
-  color: transparent;
-  font-size: 0;
-  vertical-align: middle;
-  animation: version-pulse 1.6s ease-in-out infinite;
-}
-
-.version-popover {
-  width: 230px;
-  max-width: min(230px, calc(100vw - 32px));
-}
-
-.version-popover a,
-.version-retry {
-  color: var(--accent);
-  font: inherit;
-  font-size: 12px;
-}
-
-.version-retry {
-  padding: 0;
-  border: 0;
-  background: transparent;
-  cursor: pointer;
-}
-
 .dd-toggle:focus-visible,
 .dd-item:focus-visible {
   outline: 2px solid var(--accent);
@@ -3370,11 +3258,6 @@ button {
 }
 
 @media (max-width: 640px) {
-  .version-popover {
-    left: auto;
-    right: 0;
-  }
-
   .log-row {
     display: flex;
     flex-wrap: wrap;
@@ -3589,9 +3472,8 @@ button {
   }
 }
 
-/* 下拉菜单和版本弹窗:从触发器处轻轻展开。 */
-.dd.open .dd-menu,
-.version-popover:not(.hidden) {
+/* 下拉菜单:从触发器处轻轻展开。 */
+.dd.open .dd-menu {
   animation: pop-in 0.16s cubic-bezier(0.2, 0, 0, 1);
 }
 
@@ -3624,13 +3506,8 @@ button {
   transition-duration: 0.06s;
 }
 
-/* 手机顶栏:版本弹窗贴着左缘展开,不会被屏幕左边裁掉;关闭按钮放大到好点。 */
+/* 手机顶栏:关闭按钮放大到好点。 */
 @media (max-width: 780px) {
-  .version-popover {
-    left: 0;
-    right: auto;
-  }
-
   .dialog-close {
     width: 40px;
     height: 40px;

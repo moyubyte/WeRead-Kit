@@ -2,7 +2,7 @@
 
 简体中文 | [English](README.en.md)
 
-[![CI](https://github.com/27Aaron/WeRead-Kit/actions/workflows/release.yml/badge.svg)](https://github.com/27Aaron/WeRead-Kit/actions/workflows/release.yml) [![Release](https://img.shields.io/github/v/release/27Aaron/WeRead-Kit)](https://github.com/27Aaron/WeRead-Kit/releases) [![Docker Image](https://img.shields.io/badge/docker-ghcr.io%2F27Aaron%2FWeRead--Kit-2496ED?logo=docker&logoColor=white)](https://github.com/27Aaron/WeRead-Kit/pkgs/container/weread-kit) [![Go Version](https://img.shields.io/github/go-mod/go-version/27Aaron/WeRead-Kit?logo=go)](https://go.dev/)
+[![CI](https://github.com/27Aaron/WeRead-Kit/actions/workflows/release.yml/badge.svg)](https://github.com/27Aaron/WeRead-Kit/actions/workflows/release.yml) [![Docker Image](https://img.shields.io/badge/docker-ghcr.io%2F27Aaron%2FWeRead--Kit-2496ED?logo=docker&logoColor=white)](https://github.com/27Aaron/WeRead-Kit/pkgs/container/weread-kit) [![Go Version](https://img.shields.io/github/go-mod/go-version/27Aaron/WeRead-Kit?logo=go)](https://go.dev/)
 
 ## 界面预览
 
@@ -39,15 +39,6 @@ docker run -d --name weread-kit \
 容器内监听 `0.0.0.0`，能访问 8080 端口的人都可以管理账号、读取凭据。端口对局域网或公网开放时，请加上 `-e WEREAD_USERNAME=... -e WEREAD_PASSWORD=...` 启用登录；未设置密码时，程序启动会输出警告。
 
 仓库也自带 `compose.yaml`，克隆后直接 `docker compose up -d` 即可。
-
-### 下载二进制
-
-从 [Releases](https://github.com/27Aaron/WeRead-Kit/releases) 下载对应平台版本：
-
-```bash
-chmod +x weread-kit-<平台>
-./weread-kit-<平台>
-```
 
 ### Nix
 
