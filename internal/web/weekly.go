@@ -104,10 +104,35 @@ func (s *Server) handleWeeklyClaim(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
-// handleWeeklyPref 仅保存/修改预约,不立即领取(用于未达成的档位)。
-// POST /api/accounts/{vid}/weekly/pref
+// handleWeeklyPref 保存/修改/取消预约(不立即领取,用于未达成的档位)。
+// POST /api/accounts/{vid}/weekly/pref   body: {"award_level_id":5,"choice_type":1}
+// DELETE /api/accounts/{vid}/weekly/pref?award_level_id=5  取消该档预约
 func (s *Server) handleWeeklyPref(w http.ResponseWriter, r *http.Request) {
 	vid := r.PathValue("vid")
+	if _, err := store.Load(s.db, vid); errors.Is(err, store.ErrNotFound) {
+		writeErr(w, http.StatusNotFound, err)
+		return
+	} else if err != nil {
+		writeErr(w, http.StatusInternalServerError, err)
+		return
+	}
+
+	if r.Method == http.MethodDelete {
+		// 取消预约:清掉该档的设置;不再需要读取 choice_type。
+		level, err := strconv.Atoi(r.URL.Query().Get("award_level_id"))
+		if err != nil || level <= 0 {
+			writeErr(w, http.StatusBadRequest, errors.New("参数无效:需要 award_level_id"))
+			return
+		}
+		if err := s.clearWeeklyClaimPref(vid, level); err != nil {
+			writeErr(w, http.StatusInternalServerError, err)
+			return
+		}
+		s.logf("info", "reading", vid, "取消周奖励领取设置:档位 %d(不再自动领取)", level)
+		writeJSON(w, http.StatusOK, map[string]any{"ok": true, "prefs": s.weeklyClaimPrefs(vid)})
+		return
+	}
+
 	var body struct {
 		AwardLevelID int `json:"award_level_id"`
 		ChoiceType   int `json:"choice_type"`
@@ -118,13 +143,6 @@ func (s *Server) handleWeeklyPref(w http.ResponseWriter, r *http.Request) {
 	}
 	if body.AwardLevelID <= 0 || (body.ChoiceType != weread.AwardChoiceCard && body.ChoiceType != weread.AwardChoiceBookCoin) {
 		writeErr(w, http.StatusBadRequest, errors.New("参数无效:需要 award_level_id 与 choice_type(1=体验卡,2=书币)"))
-		return
-	}
-	if _, err := store.Load(s.db, vid); errors.Is(err, store.ErrNotFound) {
-		writeErr(w, http.StatusNotFound, err)
-		return
-	} else if err != nil {
-		writeErr(w, http.StatusInternalServerError, err)
 		return
 	}
 	if err := s.saveWeeklyClaimPref(vid, body.AwardLevelID, body.ChoiceType); err != nil {
@@ -151,6 +169,21 @@ func (s *Server) weeklyClaimPrefs(vid string) map[string]int {
 func (s *Server) saveWeeklyClaimPref(vid string, level, choice int) error {
 	prefs := s.weeklyClaimPrefs(vid)
 	prefs[strconv.Itoa(level)] = choice
+	b, err := json.Marshal(prefs)
+	if err != nil {
+		return err
+	}
+	return store.SetSetting(s.db, weeklyClaimPrefKey+vid, string(b))
+}
+
+// clearWeeklyClaimPref 取消账号某档的领取预约;删空后一并移除整条设置,
+// 让调度器的 len(prefs)==0 短路生效,不再为该账号发起奖励查询。
+func (s *Server) clearWeeklyClaimPref(vid string, level int) error {
+	prefs := s.weeklyClaimPrefs(vid)
+	delete(prefs, strconv.Itoa(level))
+	if len(prefs) == 0 {
+		return store.DeleteSetting(s.db, weeklyClaimPrefKey+vid)
+	}
 	b, err := json.Marshal(prefs)
 	if err != nil {
 		return err

@@ -2448,7 +2448,7 @@ main {
 }
 
 /* 双按钮:书币 / 体验卡。claimable 可立即领取(实心);selected 为已保存的
-   每周设置(仅描边带色);claimed 本周已领取。两个按钮任何时候都可点击。 */
+   每周设置(描边带色,再点一次取消);claimed 本周已领取。任何时候都可点击。 */
 .reward-actions {
   margin-top: auto;
   display: flex;
@@ -2512,6 +2512,11 @@ main {
 .reward-btn.claimable:hover {
   border-color: var(--accent);
   box-shadow: 0 2px 12px color-mix(in srgb, var(--accent) 36%, transparent);
+}
+
+/* 可领取(实心)+ 已选中:实心底上叠一圈内描边,和单纯"可领取"区分开。 */
+.reward-btn.claimable.selected {
+  box-shadow: inset 0 0 0 2px var(--on-accent);
 }
 
 .reward-btn:disabled {

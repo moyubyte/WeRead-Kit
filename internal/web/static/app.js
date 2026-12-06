@@ -1661,33 +1661,29 @@ function weeklyCard(a, weekly, prefs) {
     card.append(row);
   }
 
-  // 双按钮:书币 / 体验卡,点击保存每周的自动领取设置(写入数据库)。
-  // 选中项以描边色标识。
+  // 双按钮:书币 / 体验卡,点击即保存或取消「每周自动领取」设置(写入数据库)。
+  // 每个按钮是一个开关:点未选中的保存该奖品,点已选中的取消该档预约。
   const actions = document.createElement("div");
   actions.className = "reward-actions";
   for (const c of a.awardChoices || []) {
     const isCard = c.choiceType === 1;
     const name = isCard ? "体验卡" : "书币";
     const val = `${c.awardNum}${isCard ? " 天" : " 个"}`;
+    const selected = prefChoice === c.choiceType;
+    const claimedThisWeek = claimed && a.awardChooseType === c.choiceType;
     const btn = document.createElement("button");
     btn.type = "button";
     btn.className = "reward-btn";
-    btn.title = `设为每周自动领取：${name} ${val}`;
-    if (claimable) {
-      btn.classList.add("claimable");
-      btn.textContent = `${name} ${val}`;
-    } else {
-      // 描边由保存的设置决定,与本周领取与否无关;换选后移到新选项,表示下周起自动领取它。
-      const selected = prefChoice === c.choiceType;
-      const claimedThisWeek = claimed && a.awardChooseType === c.choiceType;
-      btn.classList.add(selected ? "selected" : "plain");
-      if (claimedThisWeek) {
-        btn.classList.add("claimed");
-        btn.textContent = `✓ ${name} ${val}`;
-      } else {
-        btn.textContent = `${name} ${val}`;
-      }
-    }
+    btn.title = selected
+      ? `已设为每周自动领取：${name} ${val}（再点一次取消）`
+      : `设为每周自动领取：${name} ${val}`;
+    // 可领取填充强调色;已选中另加描边,两者可叠加;其余变暗。
+    if (claimable) btn.classList.add("claimable");
+    if (selected) btn.classList.add("selected");
+    if (claimedThisWeek) btn.classList.add("claimed");
+    if (!selected && !claimable) btn.classList.add("plain");
+    btn.setAttribute("aria-pressed", selected ? "true" : "false");
+    btn.textContent = `${claimedThisWeek ? "✓ " : ""}${name} ${val}`;
     btn.addEventListener("click", () => saveRewardChoice(a, c, btn));
     actions.append(btn);
   }
@@ -1810,17 +1806,26 @@ function choiceLabel(choiceType, num) {
 }
 
 async function saveRewardChoice(a, c, btn) {
+  // 已选中即取消:再次点击同一奖品清掉该档预约,不再自动领取。
+  const wasSelected = Number(readingPrefs[a.awardLevelId]) === c.choiceType;
+  const url = `/api/accounts/${encodeURIComponent(readingAlias)}/weekly/pref`;
   setBusy(btn, true);
   try {
-    const p = await api(`/api/accounts/${encodeURIComponent(readingAlias)}/weekly/pref`, {
-      method: "POST",
-      body: JSON.stringify({ award_level_id: a.awardLevelId, choice_type: c.choiceType }),
-    });
+    const p = wasSelected
+      ? await api(`${url}?award_level_id=${a.awardLevelId}`, { method: "DELETE" })
+      : await api(url, {
+          method: "POST",
+          body: JSON.stringify({ award_level_id: a.awardLevelId, choice_type: c.choiceType }),
+        });
     readingPrefs = p.prefs || {};
-    toast(`设置已保存：将自动领取${choiceLabel(c.choiceType, c.awardNum)}`, "ok");
+    if (wasSelected) {
+      toast("已取消自动领取", "ok");
+    } else {
+      toast(`设置已保存：将自动领取${choiceLabel(c.choiceType, c.awardNum)}`, "ok");
+    }
     renderWeekly();
   } catch (err) {
-    toast(`设置保存失败：${err.message}`, "error");
+    toast(`${wasSelected ? "取消失败" : "设置保存失败"}：${err.message}`, "error");
     setBusy(btn, false);
   }
 }

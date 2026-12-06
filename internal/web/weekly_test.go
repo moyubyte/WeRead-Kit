@@ -4,6 +4,7 @@ package web
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"path/filepath"
@@ -83,8 +84,7 @@ func TestAccountBalance(t *testing.T) {
 // TestAutoClaimSuppressesRejectedChoice 覆盖调度器对 -2417 的抑制:官方拒绝
 // 某档位的奖品选择后,同一领取窗口内只记一条日志、不再重复请求;
 // 非 -2417 的错误仍逐轮记录。
-func TestAutoClaimSuppressesRejectedChoice(t *testing.T) {
-	queryBody := `{"readdayAwards":[{"awardLevelId":13,"awardStatus":1,"awardChoices":[{"choiceType":1,"awardNum":2}]}],"readtimeAwards":[]}`
+func TestAutoClaimSuppressesRejectedChoice(t *testing.T) {	queryBody := `{"readdayAwards":[{"awardLevelId":13,"awardStatus":1,"awardChoices":[{"choiceType":1,"awardNum":2}]}],"readtimeAwards":[]}`
 	db, err := store.Open(filepath.Join(t.TempDir(), "test.db"))
 	if err != nil {
 		t.Fatalf("Open: %v", err)
@@ -130,3 +130,92 @@ func TestAutoClaimSuppressesRejectedChoice(t *testing.T) {
 		t.Fatalf("日志内容不符: %q", logs[0].Message)
 	}
 }
+
+// prefServer 构造一个只做本地设置的 Server(领取预约不触达官方接口)。
+func prefServer(t *testing.T) *Server {
+	t.Helper()
+	db, err := store.Open(filepath.Join(t.TempDir(), "test.db"))
+	if err != nil {
+		t.Fatalf("Open: %v", err)
+	}
+	t.Cleanup(func() { db.Close() })
+	if err := store.Save(db, &store.Credential{Vid: "v1", RefreshToken: "rt", DeviceID: "dev", AccessToken: "tok"}); err != nil {
+		t.Fatalf("Save: %v", err)
+	}
+	return &Server{db: db}
+}
+
+func doPref(s *Server, method, vid, body, query string) *httptest.ResponseRecorder {
+	req := httptest.NewRequest(method, "/api/accounts/"+vid+"/weekly/pref"+query, strings.NewReader(body))
+	req.Header.Set("content-type", "application/json")
+	req.SetPathValue("vid", vid)
+	rec := httptest.NewRecorder()
+	s.handleWeeklyPref(rec, req)
+	return rec
+}
+
+// TestWeeklyPrefCancel 覆盖「选中后可以再点一次取消」:POST 保存预约、
+// DELETE 取消该档,删空后整条设置被移除(调度器不再为该账号发起查询)。
+func TestWeeklyPrefCancel(t *testing.T) {
+	s := prefServer(t)
+
+	// 保存两档预约。
+	if rec := doPref(s, http.MethodPost, "v1", `{"award_level_id":13,"choice_type":2}`, ""); rec.Code != http.StatusOK {
+		t.Fatalf("保存档位 13: code = %d, body = %s", rec.Code, rec.Body.String())
+	}
+	if rec := doPref(s, http.MethodPost, "v1", `{"award_level_id":7,"choice_type":1}`, ""); rec.Code != http.StatusOK {
+		t.Fatalf("保存档位 7: code = %d, body = %s", rec.Code, rec.Body.String())
+	}
+	if got := s.weeklyClaimPrefs("v1"); got["13"] != 2 || got["7"] != 1 {
+		t.Fatalf("prefs = %v, want 13→2 7→1", got)
+	}
+
+	// 取消其中一档:另一档保留,整条设置仍在。
+	rec := doPref(s, http.MethodDelete, "v1", "", "?award_level_id=13")
+	if rec.Code != http.StatusOK {
+		t.Fatalf("取消档位 13: code = %d, body = %s", rec.Code, rec.Body.String())
+	}
+	if got := s.weeklyClaimPrefs("v1"); len(got) != 1 || got["7"] != 1 {
+		t.Fatalf("取消后 prefs = %v, want 仅剩 7→1", got)
+	}
+
+	// 取消最后一档:设置项整体删除。
+	if rec := doPref(s, http.MethodDelete, "v1", "", "?award_level_id=7"); rec.Code != http.StatusOK {
+		t.Fatalf("取消档位 7: code = %d, body = %s", rec.Code, rec.Body.String())
+	}
+	if got := s.weeklyClaimPrefs("v1"); len(got) != 0 {
+		t.Fatalf("取消全部后 prefs = %v, want 空", got)
+	}
+	if _, err := store.GetSetting(s.db, weeklyClaimPrefKey+"v1"); !errors.Is(err, store.ErrNotFound) {
+		t.Fatalf("删空后设置项应被移除, got err = %v", err)
+	}
+
+	// 幂等:再次取消同一档不报错。
+	if rec := doPref(s, http.MethodDelete, "v1", "", "?award_level_id=7"); rec.Code != http.StatusOK {
+		t.Fatalf("重复取消: code = %d, want 200", rec.Code)
+	}
+}
+
+// TestWeeklyPrefValidation 覆盖 POST/DELETE 的参数与账号校验。
+func TestWeeklyPrefValidation(t *testing.T) {
+	s := prefServer(t)
+	if rec := doPref(s, http.MethodPost, "v1", `not-json`, ""); rec.Code != http.StatusBadRequest {
+		t.Fatalf("非 JSON: code = %d, want 400", rec.Code)
+	}
+	if rec := doPref(s, http.MethodPost, "v1", `{"award_level_id":0,"choice_type":2}`, ""); rec.Code != http.StatusBadRequest {
+		t.Fatalf("档位为 0: code = %d, want 400", rec.Code)
+	}
+	if rec := doPref(s, http.MethodPost, "v1", `{"award_level_id":13,"choice_type":9}`, ""); rec.Code != http.StatusBadRequest {
+		t.Fatalf("奖品类型非法: code = %d, want 400", rec.Code)
+	}
+	if rec := doPref(s, http.MethodDelete, "v1", "", ""); rec.Code != http.StatusBadRequest {
+		t.Fatalf("DELETE 缺少 award_level_id: code = %d, want 400", rec.Code)
+	}
+	if rec := doPref(s, http.MethodDelete, "ghost", "", "?award_level_id=13"); rec.Code != http.StatusNotFound {
+		t.Fatalf("未知账号: code = %d, want 404", rec.Code)
+	}
+	if rec := doPref(s, http.MethodPost, "ghost", `{"award_level_id":13,"choice_type":2}`, ""); rec.Code != http.StatusNotFound {
+		t.Fatalf("未知账号 POST: code = %d, want 404", rec.Code)
+	}
+}
+

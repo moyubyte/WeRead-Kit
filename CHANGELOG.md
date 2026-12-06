@@ -2,6 +2,14 @@
 
 ## [Unreleased]
 
+### 修复
+
+- 「我的阅读」页的奖励奖品按钮现在可以取消:此前点选奖品后无法取消,再点已选中的按钮只会重复保存同一设置;现在每个按钮是一个开关,点已选中的奖品即取消该档预约(新增 DELETE /api/accounts/{vid}/weekly/pref),取消最后一档时该账号的整条预约被移除,调度器不再为其发起奖励查询
+
+### 优化
+
+- 奖励按钮的选中态更清晰:已选中的奖品始终带强调色描边(可领取时叠加内描边),悬停提示会说明「再点一次取消」,避免用户不知道能取消
+
 ## [v0.5.4] - 2026-11-23
 
 ### 修复
@@ -375,6 +383,7 @@
 - 多平台二进制发布(linux/darwin/windows × amd64/arm64)、Docker 多架构镜像、Nix flake 开发环境
 - MIT 许可
 
+[v0.5.5]: https://github.com/moyubyte/WeRead-Kit/releases/tag/v0.5.5
 [v0.5.4]: https://github.com/27Aaron/WeRead-Kit/releases/tag/v0.5.4
 [v0.5.3]: https://github.com/27Aaron/WeRead-Kit/releases/tag/v0.5.3
 [v0.5.2]: https://github.com/27Aaron/WeRead-Kit/releases/tag/v0.5.2

@@ -29,3 +29,9 @@ func SetSetting(db *sql.DB, key, value string) error {
 		ON CONFLICT(key) DO UPDATE SET value = excluded.value`, key, value)
 	return err
 }
+
+// DeleteSetting 删除设置项;键不存在时也返回 nil(幂等)。
+func DeleteSetting(db *sql.DB, key string) error {
+	_, err := db.Exec(`DELETE FROM weread_setting WHERE key = ?`, key)
+	return err
+}
