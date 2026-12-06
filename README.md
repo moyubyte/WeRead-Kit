@@ -2,7 +2,7 @@
 
 简体中文 | [English](README.en.md)
 
-[![CI](https://github.com/27Aaron/WeRead-Kit/actions/workflows/release.yml/badge.svg)](https://github.com/27Aaron/WeRead-Kit/actions/workflows/release.yml) [![Release](https://img.shields.io/github/v/release/27Aaron/WeRead-Kit)](https://github.com/27Aaron/WeRead-Kit/releases) [![Docker Image](https://img.shields.io/badge/docker-ghcr.io%2F27Aaron%2FWeRead--Kit-2496ED?logo=docker&logoColor=white)](https://github.com/27Aaron/WeRead-Kit/pkgs/container/weread-kit) [![Go Version](https://img.shields.io/github/go-mod/go-version/27Aaron/WeRead-Kit?logo=go)](https://go.dev/)
+[![CI](https://github.com/moyubyte/WeRead-Kit/actions/workflows/release.yml/badge.svg)](https://github.com/moyubyte/WeRead-Kit/actions/workflows/release.yml) [![Release](https://img.shields.io/github/v/release/moyubyte/WeRead-Kit)](https://github.com/moyubyte/WeRead-Kit/releases) [![Docker Image](https://img.shields.io/badge/docker-ghcr.io%2Fmoyubyte%2FWeRead--Kit-2496ED?logo=docker&logoColor=white)](https://github.com/moyubyte/WeRead-Kit/pkgs/container/weread-kit) [![Go Version](https://img.shields.io/github/go-mod/go-version/moyubyte/WeRead-Kit?logo=go)](https://go.dev/)
 
 ## 界面预览
 
@@ -11,7 +11,7 @@
 ## 功能
 
 - **自动完成阅读挑战**：每天按指定时间、时长执行阅读任务，默认到点先检查，当天已读过（≥ 1 分钟）就跳过、只在忘记阅读时补读（可关闭）；书单可选：留空则每天从书架随机挑一本，选中则只在所选书里随机；支持手动立即执行和异常后续跑。
-- **自动领取阅读奖励**：选择奖励档位和奖品后，每周奖励达成即自动领取同款奖励。
+- **自动领取阅读奖励**：选择奖励档位和奖品后，每周奖励达成即自动领取同款奖励；再点一次已选中的奖品即可取消该档预约。
 - **多渠道推送**：支持 Bark、Telegram、Server酱和 PushPlus，在阅读完成、中断或失败时通知你。
 - **本地账号管理**：微信扫码登录，账号状态和配置保存在本机 SQLite 数据库中。
 - **多账号**：同时管理多个微信读书账号，各账号的阅读挑战与奖励预约独立配置。
@@ -31,7 +31,7 @@ docker run -d --name weread-kit \
   --stop-signal SIGINT \
   -e WEREAD_HOST=0.0.0.0 \
   -v weread-data:/data \
-  ghcr.io/27aaron/weread-kit:latest
+  ghcr.io/moyubyte/weread-kit:latest
 ```
 
 > `--stop-signal SIGINT` 让容器停止时走应用的优雅退出路径，避免超时后被强杀。
@@ -42,7 +42,7 @@ docker run -d --name weread-kit \
 
 ### 下载二进制
 
-从 [Releases](https://github.com/27Aaron/WeRead-Kit/releases) 下载对应平台版本：
+从 [Releases](https://github.com/moyubyte/WeRead-Kit/releases) 下载对应平台版本：
 
 ```bash
 chmod +x weread-kit-<平台>
@@ -84,7 +84,7 @@ go build -o weread-kit ./cmd/weread-kit && ./weread-kit
 1. **添加账号**：进入“我的账号”，点“添加账户”，微信扫码确认。
 2. **设置阅读挑战**：进入“阅读挑战”，选择书籍（可选）、每天开始时间和阅读时长，然后保存。
 3. **打开自动执行**：开启“每天自动参与阅读挑战”。
-4. **预约奖励**：进入“我的阅读”，选择达成奖励即可。
+4. **预约奖励**：进入“我的阅读”，选择达成奖励即可；再点一次已选中的奖品可取消预约。
 5. **配置通知**：在“推送设置”填写渠道参数并发送测试消息。
 6. **检查日志**：遇到异常时先按账号和级别筛选“运行日志”。
 

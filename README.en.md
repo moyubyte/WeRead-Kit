@@ -2,7 +2,7 @@
 
 [简体中文](README.md) | English
 
-[![CI](https://github.com/27Aaron/WeRead-Kit/actions/workflows/release.yml/badge.svg)](https://github.com/27Aaron/WeRead-Kit/actions/workflows/release.yml) [![Release](https://img.shields.io/github/v/release/27Aaron/WeRead-Kit)](https://github.com/27Aaron/WeRead-Kit/releases) [![Docker Image](https://img.shields.io/badge/docker-ghcr.io%2F27Aaron%2FWeRead--Kit-2496ED?logo=docker&logoColor=white)](https://github.com/27Aaron/WeRead-Kit/pkgs/container/weread-kit) [![Go Version](https://img.shields.io/github/go-mod/go-version/27Aaron/WeRead-Kit?logo=go)](https://go.dev/)
+[![CI](https://github.com/moyubyte/WeRead-Kit/actions/workflows/release.yml/badge.svg)](https://github.com/moyubyte/WeRead-Kit/actions/workflows/release.yml) [![Release](https://img.shields.io/github/v/release/moyubyte/WeRead-Kit)](https://github.com/moyubyte/WeRead-Kit/releases) [![Docker Image](https://img.shields.io/badge/docker-ghcr.io%2Fmoyubyte%2FWeRead--Kit-2496ED?logo=docker&logoColor=white)](https://github.com/moyubyte/WeRead-Kit/pkgs/container/weread-kit) [![Go Version](https://img.shields.io/github/go-mod/go-version/moyubyte/WeRead-Kit?logo=go)](https://go.dev/)
 
 A self-hosted web console for [WeChat Read (微信读书)](https://weread.qq.com/) accounts. It runs the daily reading challenge on a schedule, claims weekly reading rewards, and sends notifications when a run finishes or fails.
 
@@ -15,7 +15,7 @@ The web console is in Chinese only; menu names below include the Chinese labels.
 ## Features
 
 - **Daily reading challenge**: reads at a set time for a set number of minutes each day. By default it checks first: if you have already read at least 1 minute that day, the run is skipped; otherwise it reads for you (can be turned off). The book list is optional: leave it empty to read a random book from your whole shelf each day, or pick a few books to choose from. You can also start a run by hand, and a run interrupted by a crash resumes on the next start.
-- **Automatic reward claims**: pick a reward tier and prize once, and the same prize is claimed every week as soon as it is unlocked.
+- **Automatic reward claims**: pick a reward tier and prize once, and the same prize is claimed every week as soon as it is unlocked. Click the selected prize again to cancel that tier's reservation.
 - **Notifications**: Bark, Telegram, ServerChan (Server酱) and PushPlus, sent when a run completes, is interrupted or fails.
 - **Local account storage**: log in by scanning a QR code with WeChat. Credentials and settings stay in a local SQLite database.
 - **Multiple accounts**: manage several WeChat Read accounts; each has its own reading challenge and reward settings.
@@ -35,7 +35,7 @@ docker run -d --name weread-kit \
   --stop-signal SIGINT \
   -e WEREAD_HOST=0.0.0.0 \
   -v weread-data:/data \
-  ghcr.io/27aaron/weread-kit:latest
+  ghcr.io/moyubyte/weread-kit:latest
 ```
 
 > `--stop-signal SIGINT` lets the app shut down cleanly when the container stops, instead of being killed after the timeout.
@@ -46,7 +46,7 @@ The repository also ships a `compose.yaml`: clone it and run `docker compose up 
 
 ### Prebuilt binaries
 
-Download a build from [Releases](https://github.com/27Aaron/WeRead-Kit/releases). Builds are published for Linux, macOS and Windows, on amd64 and arm64.
+Download a build from [Releases](https://github.com/moyubyte/WeRead-Kit/releases). Builds are published for Linux, macOS and Windows, on amd64 and arm64.
 
 ```bash
 chmod +x weread-kit-<platform>
@@ -88,7 +88,7 @@ Requires Go 1.26 or later. `nix develop` provides a ready development shell.
 1. **Add an account**: go to My Accounts (我的账号), click Add Account (添加账户), and scan the QR code with WeChat.
 2. **Set up the reading challenge**: open Reading Challenge (阅读挑战), optionally pick books, set the daily start time and duration, and save.
 3. **Turn on the schedule**: enable the daily reading switch (每天自动参与阅读挑战).
-4. **Choose rewards**: on My Reading (我的阅读), pick a prize for a reward tier.
+4. **Choose rewards**: on My Reading (我的阅读), pick a prize for a reward tier; click the selected prize again to cancel the reservation.
 5. **Set up notifications**: fill in a channel under Notifications (推送设置) and send a test message.
 6. **Check the log**: when something goes wrong, filter Run Log (运行日志) by account and level first.
 
